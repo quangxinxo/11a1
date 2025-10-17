@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>ECO-RACE 4.0 - ĐƯỜNG ĐUA XANH: Hệ Thống Theo Dõi Phân Loại Rác</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+
+<style>
+        body { font-family: 'Inter', sans-serif; }
+        .tab-btn { transition: all 0.2s; }
+        .leaderboard-container { max-height: 400px; overflow-y: auto; }
+        /* Style for the day breakdown header */
+        .day-header {
+            writing-mode: vertical-rl;
+            text-orientation: mixed;
+            transform: rotate(180deg);
+            padding: 8px 4px;
+            width: 30px; /* Adjust width for vertical text */
+        }
+
+        /* --- FIREWORKS CSS --- */
+        #fireworks-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60; /* Higher than modal */
+        }
+        .firework {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: var(--firework-color);
+            border-radius: 50%;
+            bottom: 0;
+            opacity: 0;
+            transform: translateY(0);
+            animation: launch 3s ease-in-out forwards;
+            box-shadow: 0 0 10px var(--firework-color), 0 0 20px var(--firework-color);
+        }
+
+        @keyframes launch {
+            0% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+            10% {
+                opacity: 1;
+                transform: translateY(-50vh) scale(1.2);
+            }
+            20% {
+                opacity: 1;
+                transform: translateY(-80vh) scale(1.5);
+                box-shadow: 0 0 15px var(--firework-color), 0 0 30px var(--firework-color);
+            }
+            30% {
+                opacity: 0; /* Vanish before explosion */
+                transform: translateY(-80vh) scale(1.5);
+            }
+            31% {
+                opacity: 1; /* Explosion start */
+                transform: translateY(-80vh) scale(0);
+                width: 50px;
+                height: 50px;
+                box-shadow: none;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-80vh) scale(3);
+                box-shadow: 0 0 10px var(--firework-color), 0 0 20px var(--firework-color);
+            }
+        }
+        /* Tạo thêm một lớp lấp lánh (sparkle effect) */
+        .firework::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, #fff 10%, transparent 70%);
+            animation: sparkle 0.3s infinite alternate;
+        }
+
+        @keyframes sparkle {
+            from { transform: scale(1); opacity: 1; }
+            to { transform: scale(0.5); opacity: 0.8; }
+        }
+        /* --- END FIREWORKS CSS --- */
+
+    </style>
+<script>
+window.onload = () => {
+  document.getElementById('app-status').textContent = 'Phiên bản demo (offline) đang chạy — không cần Firebase 🎉';
+  document.getElementById('log-btn').onclick = () => alert('🔥 Đây là bản demo. Dữ liệu không được lưu lên Firebase.');
+};
+</script></head>
+<body class="bg-gray-50 text-gray-800">
+<!-- Container cho hiệu ứng pháo hoa -->
+<div class="hidden" id="fireworks-container"></div>
+<!-- Modal cho Thông báo -->
+<div aria-labelledby="modal-title" aria-modal="true" class="fixed inset-0 z-50 overflow-y-auto hidden" id="my-modal" role="dialog">
+<div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+<div aria-hidden="true" class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+<span aria-hidden="true" class="hidden sm:inline-block sm:align-middle sm:h-screen">​</span>
+<div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full sm:p-6">
+<div>
+<div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-opacity-20" id="modal-icon">
+<!-- Icon here -->
+</div>
+<div class="mt-3 text-center sm:mt-5">
+<h3 class="text-lg leading-6 font-medium text-gray-900" id="modal-title"></h3>
+<div class="mt-2">
+<p class="text-sm text-gray-500" id="modal-message"></p>
+</div>
+</div>
+</div>
+<div class="mt-5 sm:mt-6">
+<button class="inline-flex justify-center w-full rounded-md border border-transparent shadow-sm px-4 py-2 bg-green-600 text-base font-medium text-white hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 sm:text-sm" onclick="closeModal()" type="button">
+                        Đóng
+                    </button>
+</div>
+</div>
+</div>
+</div>
+<div class="max-w-6xl mx-auto p-4 sm:p-6 lg:p-8">
+<!-- Header -->
+<header class="text-center mb-8">
+<div class="flex items-center justify-center space-x-4">
+<!-- LOGO/BANNER -->
+<!-- Sử dụng Banner.png mà bạn đã cung cấp -->
+<img alt="Logo" class="h-20 w-auto object-contain p-1" onerror="this.onerror=null; this.src='https://i.ibb.co/x8sCQgvs/Banner.png';" src="Banner.png"/>
+<div>
+<h1 class="text-4xl sm:text-5xl font-extrabold text-green-700 mt-4 tracking-tight uppercase leading-none">
+                        ECO-RACE 4.0
+                    </h1>
+<p class="text-3xl sm:text-4xl font-extrabold text-green-700 mt-1 tracking-tight uppercase leading-none">
+                        ĐƯỜNG ĐUA XANH
+                    </p>
+<p class="text-lg text-gray-500 mt-2 font-medium">
+                        HỆ THỐNG THEO DÕI PHÂN LOẠI RÁC
+                    </p>
+</div>
+</div>
+<p class="text-xs text-gray-400 mt-2" id="user-id-display"></p>
+<p class="text-sm text-blue-500 mt-1" id="app-status">Đang khởi tạo...</p>
+</header>
+<!-- Navigation Tabs -->
+<div class="flex justify-center mb-8 space-x-4 flex-wrap">
+<button class="tab-btn bg-green-700 text-white px-5 py-2 rounded-full shadow-lg font-semibold text-sm transition-transform hover:scale-105 my-1" onclick="switchView('input-view')">
+                ♻️ 1. Nhập Liệu Rác
+            </button>
+<button class="tab-btn bg-gray-200 text-gray-700 px-5 py-2 rounded-full shadow-lg font-semibold text-sm transition-transform hover:scale-105 my-1" onclick="switchView('dashboard-view')">
+                📊 2. Bảng Xếp Hạng
+            </button>
+<button class="tab-btn bg-gray-200 text-gray-700 px-5 py-2 rounded-full shadow-lg font-semibold text-sm transition-transform hover:scale-105 my-1" onclick="switchView('media-view')">
+                📸 3. Kỷ Niệm Xanh
+            </button>
+</div>
+<!-- 1. Giao diện Nhập Liệu -->
+<div class="app-view" id="input-view">
+<div class="bg-white p-6 rounded-xl shadow-2xl max-w-lg mx-auto border-t-4 border-green-500">
+<h2 class="text-2xl font-bold text-green-700 mb-4 text-center flex items-center justify-center space-x-2">
+<span class="text-3xl">🗑️</span>
+<span>Ghi Nhận Tái Chế</span>
+</h2>
+<p class="text-sm text-green-500 mb-2 text-center font-bold">
+                    Hệ thống tính Điểm: 1ml thể tích hoặc 1 gram trọng lượng = 1 Điểm
+                </p>
+<p class="text-sm text-gray-500 mb-6 text-center">🌟 Vui lòng nhập chi tiết rác đã phân loại vào giỏ.</p>
+<form class="space-y-4" id="input-form">
+<!-- Class and Day Selection -->
+<div class="grid grid-cols-2 gap-4">
+<label class="block">
+<span class="text-gray-700 font-medium flex items-center"><span class="text-xl mr-1">🏫</span> Chọn Lớp</span>
+<select class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="class-select">
+<!-- Options populated by JS -->
+</select>
+</label>
+<!-- Date Input -->
+<label class="block">
+<span class="text-gray-700 font-medium flex items-center"><span class="text-xl mr-1">🗓️</span> Chọn Ngày Ghi Nhận</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="log-date" type="date"/>
+</label>
+</div>
+<h3 class="text-lg font-bold text-green-600 pt-4 border-t border-dashed border-gray-200 mt-4 flex items-center"><span class="text-2xl mr-2">🥤</span> 1. Chai Nhựa (Điểm từ Thể Tích)</h3>
+<div class="grid grid-cols-2 gap-4">
+<label class="block">
+<span class="text-gray-700">Số lượng chai</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="bottles-count" min="0" type="number" value="0"/>
+</label>
+<label class="block">
+<span class="text-gray-700">Thể tích TB (ml)</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="bottle-volume" min="1" placeholder="VD: 500 (ml)" type="number" value="500"/>
+</label>
+</div>
+<h3 class="text-lg font-bold text-green-600 pt-4 border-t border-dashed border-gray-200 mt-4 flex items-center"><span class="text-2xl mr-2">🥫</span> 2. Lon Kim Loại (Điểm từ Thể Tích)</h3>
+<div class="grid grid-cols-2 gap-4">
+<label class="block">
+<span class="text-gray-700">Số lượng lon</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="cans-count" min="0" type="number" value="0"/>
+</label>
+<label class="block">
+<span class="text-gray-700">Thể tích TB (ml)</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="can-volume" min="1" placeholder="VD: 330 (ml)" type="number" value="330"/>
+</label>
+</div>
+<h3 class="text-lg font-bold text-green-600 pt-4 border-t border-dashed border-gray-200 mt-4 flex items-center"><span class="text-2xl mr-2">📄</span> 3. Giấy Các Loại (Điểm từ Trọng Lượng)</h3>
+<label class="block">
+<span class="text-gray-700">Cân nặng (grams)</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="paper-weight" min="0" placeholder="VD: 500 (gram)" type="number" value="0"/>
+</label>
+<h3 class="text-lg font-bold text-green-600 pt-4 border-t border-dashed border-gray-200 mt-4 flex items-center"><span class="text-2xl mr-2">📸</span> 4. Kỷ Niệm (Tùy Chọn)</h3>
+<label class="block">
+<span class="text-gray-700">URL Ảnh hoặc Video (Tùy chọn)</span>
+<input class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-green-500 focus:ring focus:ring-green-500 focus:ring-opacity-50 p-2" id="media-url" placeholder="Dán link ảnh (JPG/PNG) hoặc link video Youtube/Drive tại đây..." type="text"/>
+</label>
+<div class="bg-blue-50 border-l-4 border-blue-400 p-3 rounded-lg mt-4">
+<p class="text-sm text-blue-800 font-semibold">
+                            ℹ️ Lưu ý về Ảnh/Video:
+                        </p>
+<p class="text-xs text-blue-700">
+                            Bạn cần dán **link trực tiếp** từ các dịch vụ lưu trữ đám mây (Google Photos, Drive, YouTube...). Ứng dụng sẽ hiển thị hình ảnh/video trực tiếp từ link này trong tab "Kỷ Niệm Xanh".
+                        </p>
+</div>
+<button class="w-full bg-green-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-green-700 transition-colors mt-6 text-lg transform hover:scale-[1.02] active:scale-100" id="log-btn" onclick="logRecycling()" type="button">
+                        🎉 GỬI DỮ LIỆU &amp; XÁC NHẬN 🎉
+                    </button>
+</form>
+</div>
+</div>
+<!-- 2. Giao diện Bảng Xếp Hạng/Dashboard -->
+<div class="app-view hidden" id="dashboard-view">
+<div class="bg-white p-6 rounded-xl shadow-2xl border-t-4 border-green-500">
+<h2 class="text-3xl font-extrabold text-green-700 mb-2 text-center flex items-center justify-center space-x-2">
+<span class="text-3xl">🏆</span>
+<span>BẢNG XẾP HẠNG TUẦN</span>
+</h2>
+<!-- Display current week range -->
+<p class="text-md font-medium text-gray-500 mb-6 text-center" id="current-week-range">Đang tải...</p>
+<!-- Monthly MVP -->
+<div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6 rounded-lg shadow-md">
+<h3 class="text-xl font-bold text-yellow-700 flex items-center space-x-2"><span class="text-2xl">🌟</span> LỚP XUẤT SẮC CỦA THÁNG (MVP)</h3>
+<div class="text-lg mt-1 text-gray-700 flex items-center space-x-2" id="monthly-mvp">
+<!-- Content rendered by JS -->
+</div>
+</div>
+<!-- Leaderboard Table -->
+<div class="overflow-x-auto leaderboard-container">
+<table class="min-w-full divide-y divide-gray-200">
+<thead class="bg-green-100 sticky top-0 z-10">
+<tr>
+<th class="px-6 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider w-1/12" scope="col">
+                                    Hạng
+                                </th>
+<th class="px-6 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider w-4/12" scope="col">
+                                    Lớp
+                                </th>
+<th class="px-6 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider w-4/12" scope="col">
+                                    Tổng Điểm Tuần
+                                </th>
+<th class="px-6 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider w-3/12" scope="col">
+                                    % Tăng Trưởng
+                                </th>
+</tr>
+</thead>
+<tbody class="bg-white divide-y divide-gray-200" id="leaderboard-table-body">
+<!-- Leaderboard rows rendered by JS -->
+</tbody>
+</table>
+</div>
+</div>
+<!-- Detailed Stats Table -->
+<div class="bg-white p-6 rounded-xl shadow-2xl mt-8 overflow-x-auto border-t-4 border-green-500">
+<h3 class="text-2xl font-bold text-green-700 mb-4 text-center">THỐNG KÊ CHI TIẾT TUẦN</h3>
+<p class="text-sm text-gray-500 mb-4 text-center">Tổng Điểm và chi tiết các loại rác theo ngày.</p>
+<div class="overflow-x-auto">
+<table class="min-w-full divide-y divide-gray-200">
+<thead class="bg-green-100">
+<tr>
+<th class="px-2 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider" scope="col">Lớp</th>
+<th class="px-2 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider" scope="col">Tổng ĐIỂM</th>
+<th class="px-2 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider" scope="col">Chai (Lít)</th>
+<th class="px-2 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider" scope="col">Lon (Lít)</th>
+<th class="px-2 py-3 text-left text-xs font-bold text-green-700 uppercase tracking-wider" scope="col">Giấy (Gram)</th>
+<!-- Day Breakdown Columns (Mon -> Sun) -->
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">T2</th>
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">T3</th>
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">T4</th>
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">T5</th>
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">T6</th>
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">T7</th>
+<th class="px-2 py-3 text-center text-xs font-bold text-green-700 uppercase tracking-wider day-header" scope="col">CN</th>
+</tr>
+</thead>
+<tbody class="bg-white divide-y divide-gray-200" id="detail-stats-table-body">
+<!-- Detailed rows rendered by JS -->
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- 3. Giao diện Kỷ Niệm Xanh -->
+<div class="app-view hidden" id="media-view">
+<div class="bg-white p-6 rounded-xl shadow-2xl border-t-4 border-green-500">
+<h2 class="text-3xl font-extrabold text-green-700 mb-6 text-center flex items-center justify-center space-x-2">
+<span class="text-3xl">📸</span>
+<span>KỶ NIỆM XANH</span>
+</h2>
+<p class="text-lg text-gray-500 mb-6 text-center">
+                    Các hoạt động tái chế được ghi nhận bằng ảnh và video từ các lớp.
+                </p>
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="media-gallery">
+<!-- Media items rendered by JS -->
+</div>
+</div>
+</div>
+<!-- Footer -->
+<footer class="mt-12 text-center text-gray-400 text-sm">
+<p>Dự án Trường học Sinh thái ASEAN - Cung cấp bởi ECO-RACE 4.0 System</p>
+</footer>
+</div>
+</body>
+</html>
